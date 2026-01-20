@@ -1,0 +1,28 @@
+deployment:
+  role: data_plane
+  role_data_plane:
+    config_provider: yaml
+
+apisix:
+  node_listen: 9080
+  enable_control: true
+  control:
+    ip: "0.0.0.0"
+    port: 9092
+
+plugins:
+  - prometheus
+  - llm-token-metrics
+  - proxy-rewrite
+  - limit-count
+  - key-auth
+  - public-api
+  - serverless-pre-function
+
+plugin_attr:
+  prometheus:
+    export_uri: /apisix/prometheus/metrics
+    metric_prefix: apisix_
+    export_addr:
+      ip: "0.0.0.0"
+      port: 9091

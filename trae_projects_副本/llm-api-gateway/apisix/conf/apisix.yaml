@@ -1,0 +1,123 @@
+routes:
+  -
+    uri: /apisix/prometheus/metrics
+    name: prometheus_metrics
+    plugins:
+      public-api:
+        uri: /apisix/prometheus/metrics
+  -
+    uri: /v1/chat/completions
+    name: openai_chat
+    methods: ["POST"]
+    plugins:
+      proxy-rewrite:
+        host: "api.openai.com"
+      llm-token-metrics: {}
+      prometheus: {}
+    upstream:
+      nodes:
+        "api.openai.com": 443
+      type: roundrobin
+      scheme: https
+  -
+    uri: /v1/mock/chat/completions
+    name: mock_openai_chat
+    methods: ["POST"]
+    plugins:
+      llm-token-metrics: {}
+      prometheus: {}
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              local body = '{"id":"chatcmpl-mock123","object":"chat.completion","created":1677652288,"model":"mock-gpt-3.5","choices":[{"index":0,"message":{"role":"assistant","content":"This is a mock response from APISIX."},"finish_reason":"stop"}],"usage":{"prompt_tokens":15,"completion_tokens":25,"total_tokens":40}}'
+              core.response.exit(200, body)
+            end
+  -
+    uri: /v1/app_alpha/chat/completions
+    name: app_alpha_service
+    methods: ["POST"]
+    plugins:
+      llm-token-metrics: {}
+      prometheus: {}
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              -- Alpha uses 100 tokens total
+              local body = '{"id":"mock-alpha","model":"gpt-4","usage":{"prompt_tokens":40,"completion_tokens":60,"total_tokens":100}}'
+              core.response.exit(200, body)
+            end
+  -
+    uri: /v1/app_beta/chat/completions
+    name: app_beta_service
+    methods: ["POST"]
+    plugins:
+      llm-token-metrics: {}
+      prometheus: {}
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              -- Beta uses 200 tokens total
+              local body = '{"id":"mock-beta","model":"gpt-3.5-turbo","usage":{"prompt_tokens":100,"completion_tokens":100,"total_tokens":200}}'
+              core.response.exit(200, body)
+            end
+  -
+    uri: /v1/app_gamma/chat/completions
+    name: app_gamma_service
+    methods: ["POST"]
+    plugins:
+      llm-token-metrics: {}
+      prometheus: {}
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              -- Gamma uses 50 tokens total
+              local body = '{"id":"mock-gamma","model":"claude-2","usage":{"prompt_tokens":20,"completion_tokens":30,"total_tokens":50}}'
+              core.response.exit(200, body)
+            end
+  -
+    uri: /v1/app_delta/chat/completions
+    name: app_delta_service
+    methods: ["POST"]
+    plugins:
+      llm-token-metrics: {}
+      prometheus: {}
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              -- Delta uses 300 tokens total
+              local body = '{"id":"mock-delta","model":"gpt-4-32k","usage":{"prompt_tokens":150,"completion_tokens":150,"total_tokens":300}}'
+              core.response.exit(200, body)
+            end
+  -
+    uri: /v1/app_epsilon/chat/completions
+    name: app_epsilon_service
+    methods: ["POST"]
+    plugins:
+      llm-token-metrics: {}
+      prometheus: {}
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              -- Epsilon uses 10 tokens total
+              local body = '{"id":"mock-epsilon","model":"text-bison","usage":{"prompt_tokens":5,"completion_tokens":5,"total_tokens":10}}'
+              core.response.exit(200, body)
+            end
+#END

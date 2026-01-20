@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  apisix:
+    image: swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/apache/apisix:3.9.0-debian
+    restart: always
+    volumes:
+      - ./apisix/conf/config.yaml:/usr/local/apisix/conf/config.yaml
+      - ./apisix/conf/apisix.yaml:/usr/local/apisix/conf/apisix.yaml
+      # Mount custom plugins. 
+      # Note: We mount to a custom directory and will need to ensure package.path includes it
+      # or mount directly into /usr/local/apisix/apisix/plugins if we are careful.
+      # A safer way is to mount individual files or a directory and configure extra_lua_path.
+      - ./apisix/plugins/llm-token-metrics.lua:/usr/local/apisix/apisix/plugins/llm-token-metrics.lua
+    ports:
+      - "9080:9080"
+      - "9091:9091"
+      - "9443:9443"
+    environment:
+      - APISIX_STAND_ALONE=true
+    networks:
+      - llm-net
+
+  prometheus:
+    image: swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/prom/prometheus:latest
+    restart: always
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    networks:
+      - llm-net
+
+  grafana:
+    image: swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/grafana/grafana:latest
+    restart: always
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - llm-net
+
+networks:
+  llm-net:
+    driver: bridge

@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  llm-runtime:
+    build: .
+    image: custom-llm-runtime:latest
+    container_name: llm-runtime
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_ID=Qwen/Qwen2.5-7B-Instruct
+      - PORT=8000
+      - INTERNAL_API_KEY=my-secret-key
+      # Enable MOCK mode for testing without GPU
+      - MOCK_VLLM=true 
+      - LOG_LEVEL=INFO
+    deploy:
+      resources:
+        reservations:
+          devices:
+              count: 1
+    restart: always
+    networks:
+      - llm-net
+
+networks:
+  llm-net:
+    external: true
